@@ -9,12 +9,14 @@
 #define MAX_CLIENTS 10
 #define BUFFER_SIZE 1024
 
-typedef struct {
+typedef struct 
+{
     char username[50];
     double balance;
 } User;
 
-typedef struct {
+typedef struct
+{
     int socket;
     char username[50];
 } Client;
@@ -23,39 +25,46 @@ User users[] = {
     {"alice", 1000.0},
     {"bob", 500.0},
     {"charlie", 750.0},
-    {"", 0.0} // Terminator
+    {"", 0.0} 
 };
 
 Client clients[MAX_CLIENTS];
 pthread_mutex_t users_mutex = PTHREAD_MUTEX_INITIALIZER;
 
-double get_balance(const char *username) {
+double get_balance(const char *username)
+{
     pthread_mutex_lock(&users_mutex);
-    for (int i = 0; users[i].username[0] != '\0'; i++) {
-        if (strcmp(users[i].username, username) == 0) {
+    for (int i = 0; users[i].username[0] != '\0'; i++) 
+    {
+        if (strcmp(users[i].username, username) == 0) 
+        {
             double balance = users[i].balance;
             pthread_mutex_unlock(&users_mutex);
             return balance;
         }
     }
     pthread_mutex_unlock(&users_mutex);
-    return -1.0; // User not found
+    return -1.0; 
 }
 
-int update_balance(const char *username, double amount) {
+int update_balance(const char *username, double amount) 
+{
     pthread_mutex_lock(&users_mutex);
-    for (int i = 0; users[i].username[0] != '\0'; i++) {
-        if (strcmp(users[i].username, username) == 0) {
+    for (int i = 0; users[i].username[0] != '\0'; i++) 
+    {
+        if (strcmp(users[i].username, username) == 0) 
+        {
             users[i].balance += amount;
             pthread_mutex_unlock(&users_mutex);
-            return 1; // Success
+            return 1; 
         }
     }
     pthread_mutex_unlock(&users_mutex);
-    return 0; // User not found
+    return 0; 
 }
 
-int transfer_money(const char *from, const char *to, double amount) {
+int transfer_money(const char *from, const char *to, double amount)
+{
     if (amount <= 0) return 0;
     
     pthread_mutex_lock(&users_mutex);
@@ -66,7 +75,8 @@ int transfer_money(const char *from, const char *to, double amount) {
         if (strcmp(users[i].username, to) == 0) to_user = &users[i];
     }
     
-    if (!from_user || !to_user || from_user->balance < amount) {
+    if (!from_user || !to_user || from_user->balance < amount) 
+    {
         pthread_mutex_unlock(&users_mutex);
         return 0;
     }
@@ -78,13 +88,16 @@ int transfer_money(const char *from, const char *to, double amount) {
     return 1;
 }
 
-void handle_command(int client_socket, const char *command, const char *username) {
+void handle_command(int client_socket, const char *command, const char *username) 
+{
     char response[BUFFER_SIZE];
     char cmd[20], param1[50];
     double amount;
     
-    if (sscanf(command, "%s", cmd) == 1) {
-        if (strcmp(cmd, "BALANCE") == 0) {
+    if (sscanf(command, "%s", cmd) == 1)
+    {
+        if (strcmp(cmd, "BALANCE") == 0)
+        {
             double balance = get_balance(username);
             if (balance >= 0) {
                 snprintf(response, sizeof(response), "Your balance: $%.2f", balance);
@@ -102,10 +115,12 @@ void handle_command(int client_socket, const char *command, const char *username
                          "Transfer failed. Check recipient exists and you have sufficient funds.");
             }
         }
-        else if (strcmp(cmd, "LIST") == 0) {
+        else if (strcmp(cmd, "LIST") == 0) 
+        {
             pthread_mutex_lock(&users_mutex);
             strcpy(response, "Available users:\n");
-            for (int i = 0; users[i].username[0] != '\0'; i++) {
+            for (int i = 0; users[i].username[0] != '\0'; i++) 
+            {
                 char user_info[100];
                 snprintf(user_info, sizeof(user_info), "- %s: $%.2f\n", 
                         users[i].username, users[i].balance);
@@ -132,21 +147,22 @@ void handle_command(int client_socket, const char *command, const char *username
     send(client_socket, response, strlen(response), 0);
 }
 
-void *handle_client(void *arg) {
+void *handle_client(void *arg)
+{
     int client_socket = *(int *)arg;
     char buffer[BUFFER_SIZE];
     char username[50];
     
-    // Authentication
     send(client_socket, "Enter username: ", 16, 0);
     int bytes_read = recv(client_socket, username, sizeof(username) - 1, 0);
     if (bytes_read <= 0) {
         close(client_socket);
         return NULL;
     }
-    username[bytes_read - 1] = '\0'; // Remove newline
+    username[bytes_read - 1] = '\0'; 
     
-    if (get_balance(username) < 0) {
+    if (get_balance(username) < 0) 
+    {
         send(client_socket, "Error: User not found. Disconnecting.", 38, 0);
         close(client_socket);
         return NULL;
@@ -175,15 +191,15 @@ int main() {
     struct sockaddr_in address;
     int opt = 1;
     int addrlen = sizeof(address);
-    
-    // Create socket
-    if ((server_fd = socket(AF_INET, SOCK_STREAM, 0)) == 0) {
+
+    if ((server_fd = socket(AF_INET, SOCK_STREAM, 0)) == 0) 
+    {
         perror("socket failed");
         exit(EXIT_FAILURE);
     }
-    
-    // Set socket options
-    if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt))) {
+
+    if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt))) 
+    {
         perror("setsockopt");
         exit(EXIT_FAILURE);
     }
@@ -191,27 +207,29 @@ int main() {
     address.sin_family = AF_INET;
     address.sin_addr.s_addr = INADDR_ANY;
     address.sin_port = htons(PORT);
-    
-    // Bind socket
-    if (bind(server_fd, (struct sockaddr *)&address, sizeof(address)) < 0) {
+
+    if (bind(server_fd, (struct sockaddr *)&address, sizeof(address)) < 0) 
+    {
         perror("bind failed");
         exit(EXIT_FAILURE);
     }
     
-    // Listen for connections
-    if (listen(server_fd, 3) < 0) {
+    if (listen(server_fd, 3) < 0) 
+    {
         perror("listen");
         exit(EXIT_FAILURE);
     }
     
     printf("Money Transfer Server running on port %d\n", PORT);
     printf("Available users:\n");
-    for (int i = 0; users[i].username[0] != '\0'; i++) {
+    for (int i = 0; users[i].username[0] != '\0'; i++) 
+    {
         printf("- %s: $%.2f\n", users[i].username, users[i].balance);
     }
     
     while (1) {
-        if ((new_socket = accept(server_fd, (struct sockaddr *)&address, (socklen_t*)&addrlen)) < 0) {
+        if ((new_socket = accept(server_fd, (struct sockaddr *)&address, (socklen_t*)&addrlen)) < 0)
+        {
             perror("accept");
             continue;
         }
@@ -222,7 +240,8 @@ int main() {
         int *client_socket = malloc(sizeof(int));
         *client_socket = new_socket;
         
-        if (pthread_create(&thread_id, NULL, handle_client, (void*)client_socket) < 0) {
+        if (pthread_create(&thread_id, NULL, handle_client, (void*)client_socket) < 0)
+        {
             perror("could not create thread");
             close(new_socket);
             free(client_socket);
